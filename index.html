@@ -1100,6 +1100,18 @@ form .submit.loading::after {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .rv.pre { opacity: 1; transform: none; }
 }
+
+/* Shared guestbook (Lembar Kabar): party size, closed note, check-in card */
+form select { width: 100%; border: 1px solid var(--rule-mid); border-radius: 0; background: var(--paper); color: var(--ink); padding: 10px 12px; font-family: var(--f-serif); font-size: 14.5px; line-height: 1.5; }
+form select:focus { outline: none; border-color: var(--ink); background: #fff; }
+.gb-note { padding: 14px 16px; text-align: center; font-family: var(--f-sans); font-size: 12px; line-height: 1.6; color: var(--ink); background: var(--paper); border: 1px solid var(--rule-mid); }
+.checkin { display: flex; align-items: center; gap: 14px; margin: 18px 0 0; padding: 12px 14px; background: var(--paper); border: 1px dashed var(--rule-mid); text-align: left; }
+.ci-qr { flex: none; width: 108px; height: 108px; box-shadow: 0 0 0 1px var(--rule-mid); }
+.ci-text { display: grid; gap: 4px; min-width: 0; }
+.ci-text strong { font-family: var(--f-sans); font-size: 9.5px; letter-spacing: .18em; text-transform: uppercase; font-weight: 600; color: var(--ink); }
+.ci-code { font-family: var(--f-display); font-size: 20px; letter-spacing: .16em; font-weight: 700; overflow-wrap: anywhere; }
+.ci-text p { margin: 0; font-family: var(--f-sans); font-size: 11px; line-height: 1.5; color: var(--ink-mute); }
+@media (max-width: 359px) { .checkin { flex-direction: column; text-align: center; } }
 </style>
 </head>
 <body class="locked">
@@ -1435,7 +1447,11 @@ form .submit.loading::after {
             </div>
           </fieldset>
           <div class="meta" style="margin-top:-6px"><span class="err" id="e-att"></span></div>
-          <button class="submit" type="submit">Publish Wishes &amp; Confirm</button>
+          <div class="field" id="pax-field" hidden>
+          <label class="flabel" for="f-pax">Jumlah tamu</label>
+          <select id="f-pax" name="pax"></select>
+        </div>
+        <button class="submit" type="submit">Publish Wishes &amp; Confirm</button>
           <p class="form-msg" id="formMsg" role="status"></p>
         </form>
       </div>
@@ -1648,6 +1664,9 @@ const CONFIG = {
   musicTitle: "",
 
   // Opsional: URL Web App Google Apps Script (lihat apps-script.gs). Kosong "" = localStorage browser.
+  // Opsional: ucapan + RSVP bersama lewat buku tamu Lembar Kabar (menggantikan rsvpEndpoint). Salin nilainya dari dasbor
+  // buku tamu: Pengaturan > Integrasi undangan. `slug` wajib; appUrl membuat QR memuat /<slug>/u/<kode> (opsional).
+  // guestbook: { url: "https://PROYEK.supabase.co", anonKey: "ANON_KEY", slug: "nama-pasangan", appUrl: "https://bukutamu.lembarkabar.web.id" },
   rsvpEndpoint: ""
 };
 
@@ -1717,11 +1736,15 @@ $("#frontLead").textContent = CONFIG.frontLead;
 document.title = `${CONFIG.paperTitle} · ${A.nick} & ${B.nick}`;
 document.querySelectorAll("[data-photo]").forEach(n => setPhoto(n, CONFIG.photos[n.dataset.photo]));
 
-/* ---- guest name: ?to=Nama+Tamu ---- */
+/* ---- guest name: ?to=Nama+Tamu (or an invite code when the guestbook is on) ---- */
+const GB = CONFIG.guestbook && CONFIG.guestbook.url && CONFIG.guestbook.anonKey && CONFIG.guestbook.slug ? CONFIG.guestbook : null;
+let inviteCode = null;
 try {
-  const q = new URLSearchParams(location.search);
-  const g = (q.get("to") || q.get("kepada") || "").trim().slice(0, 80);
-  if (g) { $("#guest").textContent = g; $("#f-name").value = g; }
+  const q = new URLSearchParams(location.search), g = (q.get("to") || q.get("kepada") || "").trim().slice(0, 80);
+  // With a guestbook, a value shaped like an invite code is looked up first so the page never greets "K7M2QX9P".
+  const alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  if (GB && new RegExp(`^(?:[${alpha}]{6}|[${alpha}]{8})$`, "i").test(g)) inviteCode = g.toUpperCase();
+  else if (g) { $("#guest").textContent = g; $("#f-name").value = g; } // also prefill the wishes form
 } catch {}
 
 /* ---- couple broadsheet spread ---- */
@@ -2082,7 +2105,7 @@ else {
 
 /* ---- RSVP & Letters to the Couple (Apps Script + localStorage fallback) ---- */
 const KEY = "newspaper-undangan-ucapan";
-const store = {
+const localStore = {
   async list() {
     if (CONFIG.rsvpEndpoint) {
       const r = await fetch(CONFIG.rsvpEndpoint + (CONFIG.rsvpEndpoint.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
@@ -2100,6 +2123,39 @@ const store = {
     try { localStorage.setItem(KEY, JSON.stringify(all)); } catch {}
   }
 };
+/* ---- shared guestbook (Lembar Kabar): optional ----
+   With `guestbook` in CONFIG, wishes and RSVP go to the shared guestbook instead of Apps Script / this device:
+   one list for every guest, moderation + export for the couple, and a check-in QR for the kiosk. It only knows
+   attending / not attending, so there is no "maybe", and a wish is required. */
+const GB_T = {"closed": {"event_not_started": "Buku tamu belum dibuka. Silakan kembali lagi nanti.", "event_ended": "Acara telah selesai dan ucapan tidak lagi diterima. Terima kasih atas doa Anda.", "event_archived": "Buku tamu telah ditutup. Terima kasih atas doa dan ucapan Anda.", "feature_off": "Formulir ucapan belum tersedia untuk undangan ini.", "event_not_found": "Buku tamu untuk undangan ini belum tersedia."}, "unavailable": "Formulir ucapan belum tersedia. Muat ulang halaman ini sebentar lagi.", "msgRequired": "Mohon tuliskan ucapan Anda.", "moderated": "Ucapan Anda akan tampil setelah ditinjau oleh kedua mempelai.", "retry": "Silakan kirim sekali lagi."};
+const gbState = { code: null, rsvp: false };
+const gbReady = GB ? import("./vendor/guestbook-client.js").then(m => m.createGuestbook({ url: GB.url, anonKey: GB.anonKey, slug: GB.slug })) : null;
+function gbClose(text) {
+  const f = $("#rsvp"); f.hidden = true; const old = $(".checkin"); if (old) old.remove();
+  let n = $("#gb-note"); if (!n) { n = el("p", "gb-note"); n.id = "gb-note"; n.setAttribute("role", "status"); f.before(n); }
+  n.textContent = text;
+}
+function gbError(err) {
+  if (!GB || !err) return "";
+  if (err.reason !== "event_not_found" && GB_T.closed[err.reason]) { gbClose(GB_T.closed[err.reason]); return ""; }
+  if (err.reason === "invalid_code") { gbState.code = null; const c = $(".checkin"); if (c) c.remove(); return err.message + " " + GB_T.retry; }
+  return err.message && err.reason !== "network" && err.reason !== "generic" ? err.message : "";
+}
+const gbStore = {
+  async list() {
+    const gb = await gbReady;
+    try {
+      const r = await gb.listMessages({ limit: 200 });
+      return r.items.map(m => ({ name: m.name, msg: m.body, att: { hadir: "y", tidak: "n" }[m.attendance] || "", ts: Date.parse(m.createdAt) || Date.now() }));
+    } catch (e) { if (e && GB_T.closed[e.reason]) { gbClose(GB_T.closed[e.reason]); return []; } throw e; }
+  },
+  async add(item) {
+    const gb = await gbReady;
+    // Retrying the same content reuses the client's idempotency key, so a lost response never doubles a wish.
+    return gb.submit({ name: item.name, wish: item.msg, code: gbState.code, attendance: gbState.rsvp ? { y: "hadir", n: "tidak" }[item.att] : null, pax: gbState.rsvp && item.att === "y" ? Number($("#f-pax").value) || 1 : null });
+  }
+};
+const store = GB ? gbStore : localStore;
 function ago(ts) {
   const s = (Date.now() - ts) / 1000, rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
   for (const [u, n] of [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]]) {
@@ -2130,7 +2186,7 @@ async function renderWishes() {
     const li = el("li"), name = prettyName(w.name.trim());
     const av = el("span", "av", (name[0] || "?").toUpperCase()); av.setAttribute("aria-hidden", "true");
     const tag = el("span", "tag " + w.att, w.att === "y" ? "Attending" : "Unable");
-    const who = el("div", "who"); who.append(el("strong", null, name), tag);
+    const who = el("div", "who"); who.append(el("strong", null, name)); if (w.att) who.append(tag);
     const t = el("time", null, ago(w.ts)); t.dateTime = new Date(w.ts).toISOString();
     const body = el("div", "body"); body.append(who);
     if (!isNoMsg(w.msg)) body.append(el("p", null, w.msg));
@@ -2141,7 +2197,7 @@ async function renderWishes() {
   more.hidden = left <= 0; more.textContent = `Read More Letters (${left})`;
 }
 $("#more").addEventListener("click", () => { shown += PAGE; renderWishes(); });
-if (CONFIG.rsvpEndpoint) {
+if (CONFIG.rsvpEndpoint || GB) {
   setInterval(() => { if (!document.hidden) renderWishes(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderWishes(); });
 }
@@ -2160,9 +2216,11 @@ $("#rsvp").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.currentTarget, msg = $("#formMsg");
   const fe = f.elements, item = { name: fe.name.value.trim(), msg: fe.msg.value.trim(), att: fe.att.value, ts: Date.now() };
+  const needAtt = !GB || gbState.rsvp, needMsg = !!GB;
   setErr(fName, "e-name", item.name ? "" : "Mohon isi nama Anda.");
-  setErr(fAtt, "e-att", item.att ? "" : "Mohon pilih konfirmasi kehadiran.");
-  const firstBad = !item.name ? fName : !item.att ? $("#f-att-y") : null;
+  setErr(fAtt, "e-att", !needAtt || item.att ? "" : "Mohon pilih konfirmasi kehadiran.");
+  setErr(fMsg, "e-msg", needMsg && !item.msg ? GB_T.msgRequired : "");
+  const firstBad = !item.name ? fName : (needAtt && !item.att) ? $("#f-att-y") : (needMsg && !item.msg) ? fMsg : null;
   if (firstBad) { msg.textContent = ""; firstBad.focus({ preventScroll: true }); firstBad.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
   const hasMsg = !!item.msg;
   if (!hasMsg) item.msg = NO_MSG;
@@ -2170,13 +2228,58 @@ $("#rsvp").addEventListener("submit", async e => {
   if (key === lastSent) { msg.textContent = "Ucapan yang sama sudah terkirim. Terima kasih!"; return; }
   const btn = f.querySelector(".submit"); btn.disabled = true; btn.classList.add("loading"); msg.textContent = "";
   try {
-    await store.add(item); lastSent = key; f.reset(); $("#c-msg").textContent = "0 / 500";
-    msg.textContent = hasMsg ? "Terima kasih! Surat ucapan Anda telah diterbitkan." : "Terima kasih! Konfirmasi kehadiran Anda telah tercatat.";
+    const sent = await store.add(item); lastSent = key; f.reset(); $("#c-msg").textContent = "0 / 500";
+    msg.textContent = hasMsg ? "Terima kasih! Surat ucapan Anda telah diterbitkan." : "Terima kasih! Konfirmasi kehadiran Anda telah tercatat."; if (sent && sent.awaitingModeration) msg.textContent += " " + GB_T.moderated;
     toast("Published ✓");
     await renderWishes();
-  } catch { msg.textContent = "Gagal mengirim. Periksa koneksi Anda dan coba lagi."; }
+  } catch (err) { msg.textContent = gbError(err) || "Gagal mengirim. Periksa koneksi Anda dan coba lagi."; }
   btn.disabled = false; btn.classList.remove("loading");
 });
+/* ---- shared guestbook: event state, known guest, check-in card ---- */
+async function gbShowCheckin(gb, known) {
+  try {
+    const { default: qrcode } = await import("./vendor/qrcode.mjs");
+    // The kiosk scanner accepts the raw code or a /<slug>/u/<code> link; a link needs the guestbook site's address.
+    const qr = qrcode(0, "M"); qr.addData(GB.appUrl ? GB.appUrl.replace(/\/+$/, "") + "/" + GB.slug + "/u/" + gbState.code : gbState.code); qr.make();
+    const size = qr.getModuleCount(), quiet = 4, ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "ci-qr"); svg.setAttribute("viewBox", `0 0 ${size + quiet * 2} ${size + quiet * 2}`); svg.setAttribute("shape-rendering", "crispEdges");
+    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "QR Kode check-in: " + known.name);
+    const back = document.createElementNS(ns, "rect"); back.setAttribute("width", "100%"); back.setAttribute("height", "100%"); back.setAttribute("fill", "#fff");
+    const dots = document.createElementNS(ns, "path"); let d = "";
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (qr.isDark(r, c)) d += `M${c + quiet} ${r + quiet}h1v1h-1z`;
+    dots.setAttribute("d", d); dots.setAttribute("fill", "#171614"); svg.append(back, dots);
+    const text = el("div", "ci-text"); const t = el("strong", null, "Kode check-in"); t.id = "ci-title";
+    text.append(t, el("span", "ci-code", gbState.code), el("p", null, "Tunjukkan kode ini kepada penerima tamu di lokasi acara."));
+    const card = el("aside", "checkin"); card.setAttribute("aria-labelledby", "ci-title"); card.append(svg, text);
+    $("#rsvp").after(card);
+  } catch {} // the card is a convenience; the form still works
+}
+if (GB) (async () => {
+  let gb; try { gb = await gbReady; } catch { return gbClose(GB_T.unavailable); }
+  const [ev, found] = await Promise.allSettled([gb.getEvent(), inviteCode ? gb.getGuest(inviteCode) : null]);
+  if (ev.status === "rejected") return gbClose((ev.reason && ev.reason.message) || GB_T.unavailable);
+  const info = ev.value;
+  if (!info) return gbClose(GB_T.closed.event_not_found);
+  const known = found.status === "fulfilled" ? found.value : null;
+  if (known) { gbState.code = inviteCode; $("#guest").textContent = known.name; fName.value = known.name; }
+  if (info.state !== "active" || (info.features && info.features.embed === false)) {
+    return gbClose(GB_T.closed[info.state === "active" ? "feature_off" : "event_" + info.state] || GB_T.closed.feature_off);
+  }
+  gbState.rsvp = !!(info.features && info.features.rsvp);
+  const opt = $("label[for=f-msg] .opt"); if (opt) opt.remove(); // a wish is required in the guestbook
+  if (!gbState.rsvp) { fAtt.hidden = true; $("#e-att").parentElement.hidden = true; }
+  else {
+    const top = Math.min(known && known.maxPax > 0 ? known.maxPax : 5, 20), pax = $("#f-pax");
+    pax.replaceChildren(...Array.from({ length: top }, (_, i) => { const o = el("option", null, String(i + 1)); o.value = String(i + 1); return o; }));
+    pax.value = String(Math.min(Math.max((known && known.rsvpPax) || 1, 1), top));
+    if (known && known.rsvpStatus) { const r = $(known.rsvpStatus === "hadir" ? "#f-att-y" : "#f-att-n"); if (r) r.checked = true; }
+    const sync = () => { $("#pax-field").hidden = !($("#f-att-y") && $("#f-att-y").checked); };
+    fAtt.addEventListener("change", sync); sync();
+  }
+  // Kartu QR hanya untuk paket yang menyertakan QR undangan (fitur `qr` di buku tamu).
+  if (known && !(info.features && info.features.qr === false)) gbShowCheckin(gb, known);
+})();
 renderWishes();
 
 /* ---- music ---- */
