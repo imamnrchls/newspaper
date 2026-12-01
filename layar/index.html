@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#22201d">
+  <title>Layar Ucapan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,500&family=UnifrakturMaguntia&display=swap">
+  <link rel="stylesheet" href="layar.css">
+  <script type="module" src="layar.js"></script>
+</head>
+<body>
+<!-- Jalur memakai ../ agar halaman berfungsi di /layar dan /layar/. -->
+<main class="lk" data-lk-root data-lk-state="loading" data-lk-mode="spotlight">
+  <div class="sheet" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="strip"><span class="city">Jakarta</span><span>Special Wedding Edition</span><span class="issue"></span></div>
+    <h2 class="mast">The Wedding News</h2>
+    <div class="rules"></div>
+    <p class="tag">Celebration · Love · Togetherness · Promise</p>
+
+    <div class="headline">
+      <aside class="ad count-l">
+        <p class="cap">Guests present</p>
+        <strong data-lk-count-guests>0</strong>
+        <small><b data-lk-count-pax>0</b> persons</small>
+      </aside>
+      <div class="title">
+        <p class="kicker">Letters to the editor for</p>
+        <h1 class="names" data-lk-couple></h1>
+        <p class="date"></p>
+      </div>
+      <aside class="ad count-r">
+        <p class="cap">Letters received</p>
+        <strong data-lk-count-wishes>0</strong>
+        <small>and counting</small>
+      </aside>
+    </div>
+  </header>
+
+  <div class="stage" data-lk-stage aria-live="polite"></div>
+
+  <p class="status" data-lk-status role="status">Menyiapkan layar…</p>
+
+  <p class="preview-tag" hidden>Pratinjau</p>
+  <p class="keys" aria-hidden="true"><kbd>F</kbd> layar penuh &nbsp;·&nbsp; <kbd>M</kbd> ganti tampilan &nbsp;·&nbsp; <kbd>Spasi</kbd> berikutnya</p>
+
+  <template data-lk-card>
+    <article class="wish">
+      <div class="paper">
+        <p class="meta"><span class="hd">Letter to the editor</span><span class="badge" data-lk-attendance></span><time data-lk-time></time></p>
+        <p class="body" data-lk-body></p>
+        <p class="from"><span class="dash" aria-hidden="true"></span><strong data-lk-name></strong></p>
+      </div>
+    </article>
+  </template>
+</main>
+</body>
+</html>
