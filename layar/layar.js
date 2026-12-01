@@ -114,6 +114,7 @@ window.layar = mountLayar({
   labels,
   pollMs: num(q.get('poll'), num(cfg.pollMs, tune.pollMs || 5000)),
   dwellMs: num(q.get('dwell'), num(cfg.dwellMs, tune.dwellMs || 9000)),
-  wallSize: num(cfg.wallSize, 9),
+  // layar tegak: dinding 1 kolom x 4 kartu; mendatar: 3 x 3
+  wallSize: num(cfg.wallSize, matchMedia('(max-aspect-ratio: 1/1)').matches ? 4 : 9),
   onState: (state, detail) => console.info('layar:', state, detail),
 })
