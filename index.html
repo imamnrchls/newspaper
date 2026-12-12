@@ -1113,6 +1113,7 @@ form select:focus { outline: none; border-color: var(--ink); background: #fff; }
 .ci-text p { margin: 0; font-family: var(--f-sans); font-size: 11px; line-height: 1.5; color: var(--ink-mute); }
 @media (max-width: 359px) { .checkin { flex-direction: column; text-align: center; } }
 </style>
+  <script src="./music-credit.js"></script>
 </head>
 <body class="locked">
 
@@ -1660,8 +1661,8 @@ const CONFIG = {
   ],
 
   // Musik latar (kosong "" = pemutar musik disembunyikan)
-  music: "",
-  musicTitle: "",
+  music: "goldberg.mp3",
+  musicTitle: "Goldberg Variations, BWV 988 - Variatio 10",
 
   // Opsional: URL Web App Google Apps Script (lihat apps-script.gs). Kosong "" = localStorage browser.
   // Opsional: ucapan + RSVP bersama lewat buku tamu Lembar Kabar (menggantikan rsvpEndpoint). Salin nilainya dari dasbor
@@ -2285,7 +2286,7 @@ renderWishes();
 /* ---- music ---- */
 const audio = $("#audio"), mBtn = $("#music"), aBar = $("#audioBar"), aBarBtn = $("#audioBarBtn"), aBarText = $("#audioBarText"), aLabel = $("#audioLabel");
 if (CONFIG.music) {
-  audio.src = CONFIG.music; audio.preload = "auto"; aBar.hidden = false;
+  audio.addEventListener('playing', () => window.showMusicCredit(mBtn, audio.src)); audio.src = CONFIG.music; audio.preload = "auto"; aBar.hidden = false;
   if (CONFIG.musicTitle) aLabel.textContent = "♫ " + CONFIG.musicTitle;
 }
 audio.addEventListener("error", () => { mBtn.hidden = true; aBar.hidden = true; setPlaying(false); });
