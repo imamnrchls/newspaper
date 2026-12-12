@@ -1,13 +1,16 @@
 {
-  "title": "Goldberg Variations, BWV 988 - Variatio 10",
-  "composer": "J. S. Bach (public domain)",
-  "piano": "Kimiko Ishizaka",
-  "project": "https://opengoldbergvariations.org/",
-  "recording": "https://archive.org/details/OpenGoldbergVariations",
-  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "evidence": "https://archive.org/metadata/OpenGoldbergVariations",
-  "source": "https://archive.org/download/OpenGoldbergVariations/Kimiko%20Ishizaka%20-%20J.S.%20Bach-%20-Open-%20Goldberg%20Variations%2C%20BWV%20988%20%28Piano%29%20-%2011%20Variatio%2010%20a%201%20Clav.%20Fughetta.mp3",
-  "sourceSHA256": "43e4330d000130aa81711dc491db07f57ecc635a7582b3ed971e140572184492",
-  "edits": "Full recording, 1.4 s fade-in, MP3 128 kbps, looped during playback",
-  "sha256": "11dfe74497bc1eab8fabfb811fd90313f661b85cef76b58cee736b359907a0f8"
+  "title": "Jazz Brunch",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "isrc": "USUAN1700074",
+  "uploaded": "2017-11-26",
+  "instruments": "Electric Piano, Drums, Bass, Organ, Guitar",
+  "bpm": "100",
+  "fit": "Small jazz ensemble for a vintage newspaper",
+  "recording": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700074",
+  "catalog": "https://incompetech.com/music/royalty-free/pieces.json",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Jazz%20Brunch.mp3",
+  "sourceSHA256": "9e980a5a5ff7663d7f5ac22209190f34f1df465c5a6b588dd2c0bcbfc217e380",
+  "edits": "Complete track, MP3 128 kbps, 1.4 s fade-in and 1.5 s fade-out, looped in browser",
+  "sha256": "9f4bfda8073af726079d4f0523dd84658ee7a478326af6fb7d90b489a8341342"
 }
